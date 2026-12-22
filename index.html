@@ -37,7 +37,7 @@
     #reset-btn {
       background-color: #6c757d;
     }
-    /* AR空間内（カメラ起動中）に表示する再生ボタン */
+    /* AR空間内（カメラ起動中）に画面下部へ表示する再生ボタン */
     #ar-sync-btn {
       position: absolute;
       bottom: 24px;
@@ -46,6 +46,7 @@
       z-index: 100;
       display: none;
       box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      white-space: nowrap;
     }
     model-viewer[ar-status="session-started"] #ar-sync-btn {
       display: block;
@@ -54,7 +55,7 @@
 </head>
 <body>
 
-  <!-- 3DモデルとAR設定（同じフォルダのarisu_01.glbを直接指定） -->
+  <!-- 3DモデルとAR設定（webxrを最優先にして空間認識ARにする） -->
   <model-viewer
     id="my-model"
     src="arisu_01.glb"
@@ -67,15 +68,15 @@
     shadow-intensity="1">
     
     <!-- AR空間内でタップできる同期再生ボタン -->
-    <button id="ar-sync-btn" slot="ar-button-overlay">🎵 音楽とモーションを同時再生</button>
+    <button id="ar-sync-btn">🎵 音楽とモーションを同時再生</button>
   </model-viewer>
 
-  <!-- 音楽ファイル（同じフォルダのmusic.mp3を直接指定） -->
-  <audio id="bg-music" src="darin.mp3" preload="auto" loop></audio>
+  <!-- 音楽ファイル（※GitHubにアップした実際のファイル名に合わせてください） -->
+  <audio id="bg-music" src="music.mp3" preload="metadata" loop></audio>
   
-  <!-- 通常画面用の操作ボタン -->
+  <!-- 通常画面用の操作ボタン（最初から押せる状態にする） -->
   <div class="controls">
-    <button id="sync-btn" disabled>⏳ 読込中...</button>
+    <button id="sync-btn">▶ 音楽とモーションを再生</button>
     <button id="reset-btn">⏮ 最初から</button>
   </div>
 
@@ -86,37 +87,30 @@
     const resetBtn = document.querySelector('#reset-btn');
     const arSyncBtn = document.querySelector('#ar-sync-btn');
 
-    let isModelLoaded = false;
-    let isAudioLoaded = false;
-
-    function checkReady() {
-      if (isModelLoaded && isAudioLoaded) {
-        syncBtn.disabled = false;
-        syncBtn.textContent = '▶ 音楽とモーションを再生';
-      }
-    }
-
-    // 3Dモデルの読み込み完了
+    // モデル読み込み完了時は最初のフレームで静止させて待機
     modelViewer.addEventListener('load', () => {
       modelViewer.pause();
       modelViewer.currentTime = 0;
-      isModelLoaded = true;
-      checkReady();
     });
 
-    // 音楽の読み込み完了
-    bgMusic.addEventListener('canplaythrough', () => {
-      isAudioLoaded = true;
-      checkReady();
-    }, { once: true });
+    // 読み込みエラー時のアラート（原因特定用）
+    modelViewer.addEventListener('error', (e) => {
+      alert('3Dモデルの読み込みに失敗しました。ファイル名(arisu_01.glb)を確認してください。');
+    });
+    bgMusic.addEventListener('error', (e) => {
+      alert('音楽の読み込みに失敗しました。GitHub上の音楽ファイル名と src="music.mp3" が一致しているか確認してください。');
+    });
 
     // 再生・一時停止の切り替え
     syncBtn.addEventListener('click', () => {
       if (bgMusic.paused) {
         modelViewer.currentTime = bgMusic.currentTime;
-        bgMusic.play();
-        modelViewer.play();
-        syncBtn.textContent = '⏸ 一時停止';
+        bgMusic.play().then(() => {
+          modelViewer.play();
+          syncBtn.textContent = '⏸ 一時停止';
+        }).catch(err => {
+          alert('再生エラー: ' + err.message);
+        });
       } else {
         bgMusic.pause();
         modelViewer.pause();
@@ -124,13 +118,16 @@
       }
     });
 
-    // 最初から同時再生
+    // 最初から同時再生（0秒リセット）
     function playFromStart() {
       bgMusic.currentTime = 0;
       modelViewer.currentTime = 0;
-      bgMusic.play();
-      modelViewer.play();
-      syncBtn.textContent = '⏸ 一時停止';
+      bgMusic.play().then(() => {
+        modelViewer.play();
+        syncBtn.textContent = '⏸ 一時停止';
+      }).catch(err => {
+        console.log('再生待機:', err);
+      });
     }
 
     resetBtn.addEventListener('click', playFromStart);
