@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AR Model Viewer with Audio</title>
+  <script type="module" src="https://googleapis.com"></script>
+  <style>
+    body {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      background-color: #f4f4f4;
+      font-family: sans-serif;
+    }
+    model-viewer {
+      width: 100%;
+      height: 80vh;
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    button {
+      padding: 12px 20px;
+      font-size: 16px;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 25px;
+      cursor: pointer;
+    }
+    #reset-btn {
+      background-color: #6c757d;
+    }
+    /* AR空間内（カメラ起動中）に表示する再生ボタン */
+    #ar-sync-btn {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: none;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+    model-viewer[ar-status="session-started"] #ar-sync-btn {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3DモデルとAR設定（同じフォルダのarisu_01.glbを直接指定） -->
+  <model-viewer
+    id="my-model"
+    src="arisu_01.glb"
+    alt="arisu_01"
+    ar
+    ar-modes="webxr scene-viewer quick-look"
+    ar-placement="floor"
+    camera-controls
+    touch-action="pan-y"
+    shadow-intensity="1">
+    
+    <!-- AR空間内でタップできる同期再生ボタン -->
+    <button id="ar-sync-btn" slot="ar-button-overlay">🎵 音楽とモーションを同時再生</button>
+  </model-viewer>
+
+  <!-- 音楽ファイル（同じフォルダのmusic.mp3を直接指定） -->
+  <audio id="bg-music" src="darin.mp3" preload="auto" loop></audio>
+  
+  <!-- 通常画面用の操作ボタン -->
+  <div class="controls">
+    <button id="sync-btn" disabled>⏳ 読込中...</button>
+    <button id="reset-btn">⏮ 最初から</button>
+  </div>
+
+  <script>
+    const modelViewer = document.querySelector('#my-model');
+    const bgMusic = document.querySelector('#bg-music');
+    const syncBtn = document.querySelector('#sync-btn');
+    const resetBtn = document.querySelector('#reset-btn');
+    const arSyncBtn = document.querySelector('#ar-sync-btn');
+
+    let isModelLoaded = false;
+    let isAudioLoaded = false;
+
+    function checkReady() {
+      if (isModelLoaded && isAudioLoaded) {
+        syncBtn.disabled = false;
+        syncBtn.textContent = '▶ 音楽とモーションを再生';
+      }
+    }
+
+    // 3Dモデルの読み込み完了
+    modelViewer.addEventListener('load', () => {
+      modelViewer.pause();
+      modelViewer.currentTime = 0;
+      isModelLoaded = true;
+      checkReady();
+    });
+
+    // 音楽の読み込み完了
+    bgMusic.addEventListener('canplaythrough', () => {
+      isAudioLoaded = true;
+      checkReady();
+    }, { once: true });
+
+    // 再生・一時停止の切り替え
+    syncBtn.addEventListener('click', () => {
+      if (bgMusic.paused) {
+        modelViewer.currentTime = bgMusic.currentTime;
+        bgMusic.play();
+        modelViewer.play();
+        syncBtn.textContent = '⏸ 一時停止';
+      } else {
+        bgMusic.pause();
+        modelViewer.pause();
+        syncBtn.textContent = '▶ 再開';
+      }
+    });
+
+    // 最初から同時再生
+    function playFromStart() {
+      bgMusic.currentTime = 0;
+      modelViewer.currentTime = 0;
+      bgMusic.play();
+      modelViewer.play();
+      syncBtn.textContent = '⏸ 一時停止';
+    }
+
+    resetBtn.addEventListener('click', playFromStart);
+    arSyncBtn.addEventListener('click', playFromStart);
+
+    // AR空間（WebXR）に入ったときも0秒から同時再生を試みる
+    modelViewer.addEventListener('ar-status', (event) => {
+      if (event.detail.status === 'session-started') {
+        playFromStart();
+      }
+    });
+  </script>
+
+</body>
+</html>
