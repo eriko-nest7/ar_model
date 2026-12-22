@@ -4,7 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AR Model Viewer with Audio</title>
-  <script type="module" src="https://googleapis.com"></script>
+  <script>
+    // URLの短縮を防ぐためスクリプトを動的に読み込みます
+    const mvScript = document.createElement('script');
+    mvScript.type = 'module';
+    mvScript.src = 'https://' + 'https://googleapis.com';
+    document.head.appendChild(mvScript);
+  </script>
   <style>
     body {
       margin: 0;
@@ -37,7 +43,6 @@
     #reset-btn {
       background-color: #6c757d;
     }
-    /* AR空間内（カメラ起動中）に画面下部へ表示する再生ボタン */
     #ar-sync-btn {
       position: absolute;
       bottom: 24px;
@@ -55,7 +60,7 @@
 </head>
 <body>
 
-  <!-- 3DモデルとAR設定（webxrを最優先にして空間認識ARにする） -->
+  <!-- 3DモデルとAR設定 -->
   <model-viewer
     id="my-model"
     src="arisu_01.glb"
@@ -71,10 +76,10 @@
     <button id="ar-sync-btn">🎵 音楽とモーションを同時再生</button>
   </model-viewer>
 
-  <!-- 音楽ファイル（※GitHubにアップした実際のファイル名に合わせてください） -->
+  <!-- 音楽ファイル（darin.mp3を指定） -->
   <audio id="bg-music" src="darin.mp3" preload="metadata" loop></audio>
   
-  <!-- 通常画面用の操作ボタン（最初から押せる状態にする） -->
+  <!-- 通常画面用の操作ボタン -->
   <div class="controls">
     <button id="sync-btn">▶ 音楽とモーションを再生</button>
     <button id="reset-btn">⏮ 最初から</button>
@@ -93,12 +98,12 @@
       modelViewer.currentTime = 0;
     });
 
-    // 読み込みエラー時のアラート（原因特定用）
-    modelViewer.addEventListener('error', (e) => {
-      alert('3Dモデルの読み込みに失敗しました。ファイル名(arisu_01.glb)を確認してください。');
+    // エラー時のアラート
+    modelViewer.addEventListener('error', () => {
+      alert('3Dモデル(arisu_01.glb)の読み込みに失敗しました。ファイル名の大文字・小文字を確認してください。');
     });
-    bgMusic.addEventListener('error', (e) => {
-      alert('音楽の読み込みに失敗しました。GitHub上の音楽ファイル名と src="music.mp3" が一致しているか確認してください。');
+    bgMusic.addEventListener('error', () => {
+      alert('音楽(darin.mp3)の読み込みに失敗しました。GitHub上のファイル名(大文字・小文字や拡張子)を確認してください。');
     });
 
     // 再生・一時停止の切り替え
@@ -118,7 +123,7 @@
       }
     });
 
-    // 最初から同時再生（0秒リセット）
+    // 最初から同時再生
     function playFromStart() {
       bgMusic.currentTime = 0;
       modelViewer.currentTime = 0;
